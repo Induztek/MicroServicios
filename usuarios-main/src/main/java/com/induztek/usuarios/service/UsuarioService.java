@@ -47,7 +47,7 @@ public class UsuarioService {
 
     public UsuarioRespuesta registrar(DatosRegistro datos) {
         validarDatos(datos.nombre(), datos.apellido(), datos.rut(), datos.telefono(), datos.rolId());
-        validarEmpresa(datos.empresaId());
+        validarEmpresa(datos.empresaId(), datos.rolId());
 
         if (usuarioRepository.existsByRut(datos.rut())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese RUT");
@@ -68,7 +68,7 @@ public class UsuarioService {
         Usuario usuario = buscar(id);
 
         validarDatos(datos.nombre(), datos.apellido(), datos.rut(), datos.telefono(), datos.rolId());
-        validarEmpresa(datos.empresaId());
+        validarEmpresa(datos.empresaId(), datos.rolId());
 
         if (usuarioRepository.existsByRutAndIdNot(datos.rut(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese RUT");
@@ -102,7 +102,10 @@ public class UsuarioService {
         }
     }
 
-    private void validarEmpresa(Long empresaId) {
+    private void validarEmpresa(Long empresaId, Long rolId) {
+        if (empresaId == null && ROL_CLIENTE.equals(rolId)) {
+            return;
+        }
         if (empresaId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La empresa es obligatoria");
         }
@@ -120,7 +123,7 @@ public class UsuarioService {
     }
 
     private UsuarioRespuesta aRespuesta(Usuario usuario) {
-        EmpresaDto empresa = empresaClient.obtener(usuario.getEmpresaId());
+        EmpresaDto empresa = usuario.getEmpresaId() != null ? empresaClient.obtener(usuario.getEmpresaId()) : null;
         return aRespuesta(usuario, empresa != null ? empresa.nombre() : "");
     }
 

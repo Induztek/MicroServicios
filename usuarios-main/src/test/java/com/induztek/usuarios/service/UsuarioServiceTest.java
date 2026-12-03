@@ -110,6 +110,21 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void registrar_clienteSinEmpresa_seGuardaSinEmpresa() {
+        DatosRegistro datos = new DatosRegistro("Pedro", "Salas", "14756201-2", "912345678", null, 2L);
+        Usuario guardado = Usuario.builder().id(6L).nombre("Pedro").apellido("Salas").rut("14756201-2").telefono("912345678").empresaId(null).rolId(2L).build();
+
+        when(usuarioRepository.existsByRut("14756201-2")).thenReturn(false);
+        when(usuarioRepository.save(any(Usuario.class))).thenReturn(guardado);
+
+        UsuarioRespuesta resp = usuarioService.registrar(datos);
+
+        assertEquals(6L, resp.id());
+        assertEquals("Cliente", resp.rolNombre());
+        assertEquals("", resp.empresaNombre());
+    }
+
+    @Test
     void registrar_datosInvalidosORolInexistente_lanzaBadRequest() {
         assertThrows(ResponseStatusException.class,
                 () -> usuarioService.registrar(new DatosRegistro(" ", "Rojas", "11-1", "999", 10L, 1L)));
