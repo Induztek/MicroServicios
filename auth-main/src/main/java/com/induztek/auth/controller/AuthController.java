@@ -1,5 +1,6 @@
 package com.induztek.auth.controller;
 
+import com.induztek.auth.dto.CorreoUsuario;
 import com.induztek.auth.dto.DatosCambioContrasena;
 import com.induztek.auth.dto.DatosCredencial;
 import com.induztek.auth.dto.DatosLogin;
@@ -13,11 +14,18 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.induztek.auth.dto.DatosReinicio;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -94,5 +102,38 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void restablecer(@RequestBody DatosRestablecer datos) {
         authService.restablecer(datos);
+    }
+
+    @Operation(
+            summary = "Verificar si un correo ya tiene cuenta",
+            description = "Devuelve true si ya existe una credencial con ese correo."
+    )
+    @GetMapping("/existe")
+    public boolean existeCorreo(@RequestParam String correo) {
+        return authService.existeCorreo(correo);
+    }
+
+    @Operation(
+            summary = "Listar correos de las cuentas",
+            description = "Devuelve el id de usuario y el correo de cada cuenta, para que la app complete su lista de usuarios."
+    )
+    @GetMapping("/credenciales")
+    public List<CorreoUsuario> listarCorreos() {
+        return authService.listarCorreos();
+    }
+    
+    @Operation(
+            summary = "Reiniciar contraseña (administrador)",
+            description = "El administrador asigna una contraseña temporal nueva sin conocer la actual. El usuario deberá cambiarla en su próximo ingreso."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Contraseña reiniciada correctamente"),
+            @ApiResponse(responseCode = "400", description = "La contraseña nueva no es válida"),
+            @ApiResponse(responseCode = "404", description = "El usuario no tiene una cuenta")
+    })
+    @PutMapping("/credenciales/{usuarioId}/reiniciar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reiniciar(@PathVariable Long usuarioId, @RequestBody DatosReinicio datos) {
+        authService.reiniciar(usuarioId, datos);
     }
 }

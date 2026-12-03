@@ -1,6 +1,7 @@
 package com.induztek.auth.service;
 
 import com.induztek.auth.client.UsuarioClient;
+import com.induztek.auth.dto.CorreoUsuario;
 import com.induztek.auth.dto.DatosCambioContrasena;
 import com.induztek.auth.dto.DatosCredencial;
 import com.induztek.auth.dto.DatosLogin;
@@ -17,9 +18,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import com.induztek.auth.dto.DatosReinicio;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +50,16 @@ public class AuthService {
         return new RespuestaLogin(token, usuario.id(), usuario.rolId(), credencial.isPrimerIngreso());
     }
 
+    public boolean existeCorreo(String correo) {
+        return correo != null && credencialRepository.existsByCorreo(correo.trim());
+    }
+
+    public List<CorreoUsuario> listarCorreos() {
+        return credencialRepository.findAll().stream()
+                .map(c -> new CorreoUsuario(c.getUsuarioId(), c.getCorreo()))
+                .toList();
+    }
+
     public void crearCredencial(DatosCredencial datos) {
         if (datos.usuarioId() == null || vacio(datos.correo())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El usuario y el correo son obligatorios");
@@ -71,6 +84,17 @@ public class AuthService {
         credencialRepository.save(nueva);
     }
 
+        public void reiniciar(Long usuarioId, DatosReinicio datos) {
+        Credencial credencial = credencialRepository.findByUsuarioId(usuarioId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El usuario no tiene una cuenta"));
+
+        validarContrasena(datos.contrasenaNueva());
+
+        credencial.setContrasena(cifradorContrasenas.encode(datos.contrasenaNueva()));
+        credencial.setPrimerIngreso(true);
+        credencialRepository.save(credencial);
+    }
+    
     public void configurar(DatosCambioContrasena datos) {
         Credencial credencial = credencialRepository.findByCorreo(datos.correo())
                 .filter(c -> cifradorContrasenas.matches(datos.contrasenaActual(), c.getContrasena()))
